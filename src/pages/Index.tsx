@@ -32,8 +32,8 @@ function appUrl(path: string): string {
   }
   return `${APP}${path}?${out.toString()}`;
 }
-const START_URL = appUrl("/new");
-const SAMPLE_URL = appUrl("/sample");
+// Called while rendering, never at module load: a /go/<channel> link is rewritten
+// to carry its tags only after this file has been imported.
 const SIGINT_URL = "https://sigint.bhaglabs.com";
 
 // The slides on this page are the sample deck (SPOT) exactly as the app draws
@@ -112,11 +112,38 @@ const STEPS = [
   },
 ];
 
+// Keep in step with src/lib/packs.js in the app, which is what is charged.
 const PACKS = [
-  { name: "One deck", price: "$9.99", desc: "One credit. The 15-slide deck and both scripts." },
-  { name: "Three decks", price: "$24.99", desc: "$8.33 each. Credits never expire." },
-  { name: "Ten decks", price: "$69.99", desc: "$7.00 each. For a cohort or an accelerator batch." },
+  { name: "One deck", cents: 999, credits: 1, desc: "One credit. The 15-slide deck and both scripts." },
+  { name: "Three decks", cents: 2499, credits: 3, desc: "Credits never expire." },
+  { name: "Ten decks", cents: 6999, credits: 10, desc: "For a cohort or an accelerator batch." },
 ];
+
+// A sitewide sale is switched on in the app (a Stripe coupon id in its
+// environment) and read from there, so this page, the Credits page and the
+// amount actually charged all come from the one coupon. No sale, or the app
+// unreachable, simply means list prices.
+type Sale = { name: string; percentOff: number | null; amountOff: number | null; endsAt: string | null };
+
+function useSale(): Sale | null {
+  const [sale, setSale] = useState<Sale | null>(null);
+  useEffect(() => {
+    fetch(`${APP}/api/pricing`)
+      .then((r) => r.json())
+      .then((d) => setSale(d?.sale ?? null))
+      .catch(() => {});
+  }, []);
+  return sale;
+}
+
+const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const onSale = (cents: number, sale: Sale | null) =>
+  !sale
+    ? cents
+    : Math.max(0, cents - (sale.percentOff ? Math.round((cents * sale.percentOff) / 100) : sale.amountOff ?? 0));
+const saleLine = (sale: Sale) =>
+  `${sale.name}: ${sale.percentOff ? `${sale.percentOff}% off every pack` : "a discount on every pack"}, applied at checkout.` +
+  (sale.endsAt ? ` Ends ${new Date(sale.endsAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })}.` : "");
 
 const FAQ = [
   {
@@ -145,7 +172,7 @@ const Nav = () => {
   const [dark, setDark] = useDarkMode();
   const [open, setOpen] = useState(false);
   const links = [
-    { label: "Sample deck", href: SAMPLE_URL },
+    { label: "Sample deck", href: appUrl("/sample") },
     { label: "How it works", href: "#how" },
     { label: "Pricing", href: "#pricing" },
     { label: "Questions", href: "#questions" },
@@ -171,7 +198,7 @@ const Nav = () => {
           >
             {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
-          <a href={START_URL} className="btn btn-primary !min-h-10 !px-4 !text-sm">
+          <a href={appUrl("/new")} className="btn btn-primary !min-h-10 !px-4 !text-sm">
             Start my deck
           </a>
         </div>
@@ -196,7 +223,7 @@ const Nav = () => {
               {l.label}
             </a>
           ))}
-          <a href={START_URL} className="btn btn-primary">
+          <a href={appUrl("/new")} className="btn btn-primary">
             Start my deck
           </a>
         </div>
@@ -221,7 +248,7 @@ const HeroDeck = () => {
   const n = HERO_SLIDES[i];
   return (
     <div>
-      <a href={SAMPLE_URL} aria-label="Open the full sample deck" className="relative block">
+      <a href={appUrl("/sample")} aria-label="Open the full sample deck" className="relative block">
         {HERO_SLIDES.map((s, j) => (
           <img
             key={s}
@@ -261,7 +288,7 @@ const HeroDeck = () => {
   );
 };
 
-const Hero = () => (
+const Hero = ({ sale }: { sale: Sale | null }) => (
   <section className="pt-28 md:pt-36 pb-16 md:pb-24 px-5 md:px-8">
     <div className="max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-14 items-center">
       <div>
@@ -274,12 +301,19 @@ const Hero = () => (
           every slide.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
-          <a href={START_URL} className="btn btn-primary">Start my deck</a>
-          <a href={SAMPLE_URL} className="btn btn-quiet">See a finished deck</a>
+          <a href={appUrl("/new")} className="btn btn-primary">Start my deck</a>
+          <a href={appUrl("/sample")} className="btn btn-quiet">See a finished deck</a>
         </div>
         <p className="mt-5 text-sm text-muted-foreground max-w-md leading-relaxed">
-          No account to start. You see your own first slides before you pay.
-          $9.99 for the full deck and both scripts.
+          No account to start. You see your own first slides before you pay.{" "}
+          {sale ? (
+            <>
+              <s>{usd(PACKS[0].cents)}</s> {usd(onSale(PACKS[0].cents, sale))} for the full deck and both
+              scripts while the sale runs.
+            </>
+          ) : (
+            <>{usd(PACKS[0].cents)} for the full deck and both scripts.</>
+          )}
         </p>
       </div>
       <HeroDeck />
@@ -303,7 +337,7 @@ const Deck = () => (
       <ol className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
         {ALL_SLIDES.map((n) => (
           <li key={n}>
-            <a href={SAMPLE_URL} className="block transition-opacity hover:opacity-80">
+            <a href={appUrl("/sample")} className="block transition-opacity hover:opacity-80">
               <img
                 src={slide(n)}
                 alt={`Slide ${n}: ${SLIDE_NAMES[n]}`}
@@ -322,7 +356,7 @@ const Deck = () => (
       </ol>
 
       <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <a href={SAMPLE_URL} className="btn btn-quiet">Open it and download the PowerPoint</a>
+        <a href={appUrl("/sample")} className="btn btn-quiet">Open it and download the PowerPoint</a>
         <p className="text-sm text-muted-foreground max-w-md">
           You get an editable .pptx with the script in the speaker notes, a PDF, and each
           script as a Word file.
@@ -417,7 +451,7 @@ const How = () => (
   </section>
 );
 
-const Pricing = () => (
+const Pricing = ({ sale }: { sale: Sale | null }) => (
   <section id="pricing" className="py-16 md:py-24 px-5 md:px-8 border-t rule scroll-mt-16">
     <div className="max-w-6xl mx-auto">
       <div className="max-w-2xl">
@@ -428,14 +462,31 @@ const Pricing = () => (
         </p>
       </div>
 
-      <div className="mt-10 grid sm:grid-cols-3 gap-4">
-        {PACKS.map((p) => (
-          <div key={p.name} className="surface p-6 flex flex-col">
-            <div className="text-sm text-muted-foreground">{p.name}</div>
-            <div className="mt-1 font-bold text-5xl tracking-tight">{p.price}</div>
-            <p className="mt-3 text-sm text-muted-foreground leading-relaxed flex-1">{p.desc}</p>
-          </div>
-        ))}
+      {sale && (
+        <p className="mt-8 surface px-5 py-4 font-semibold" role="status">
+          {saleLine(sale)}
+        </p>
+      )}
+
+      <div className={`${sale ? "mt-4" : "mt-10"} grid sm:grid-cols-3 gap-4`}>
+        {PACKS.map((p) => {
+          const now = onSale(p.cents, sale);
+          return (
+            <div key={p.name} className="surface p-6 flex flex-col">
+              <div className="text-sm text-muted-foreground">{p.name}</div>
+              <div className="mt-1 font-bold text-5xl tracking-tight">
+                {usd(now)}
+                {sale && now !== p.cents && (
+                  <s className="ml-3 text-xl font-normal text-muted-foreground">{usd(p.cents)}</s>
+                )}
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground leading-relaxed flex-1">
+                {p.credits > 1 ? `${usd(Math.round(now / p.credits))} each. ` : ""}
+                {p.desc}
+              </p>
+            </div>
+          );
+        })}
       </div>
 
       <div className="mt-8 grid md:grid-cols-[1fr_auto] gap-6 items-center">
@@ -447,7 +498,7 @@ const Pricing = () => (
           credit comes back on its own. Editing your answers is free, and every deck
           gets two free re-runs.
         </p>
-        <a href={START_URL} className="btn btn-primary justify-self-start">Start my deck</a>
+        <a href={appUrl("/new")} className="btn btn-primary justify-self-start">Start my deck</a>
       </div>
     </div>
   </section>
@@ -498,8 +549,8 @@ const FinalCta = () => (
         Your next investor meeting is closer than your deck.
       </h2>
       <div className="mt-8 md:mt-0 flex flex-wrap gap-3 shrink-0">
-        <a href={START_URL} className="btn btn-primary">Start my deck</a>
-        <a href={SAMPLE_URL} className="btn btn-quiet">See a finished deck</a>
+        <a href={appUrl("/new")} className="btn btn-primary">Start my deck</a>
+        <a href={appUrl("/sample")} className="btn btn-quiet">See a finished deck</a>
       </div>
     </div>
   </section>
@@ -519,7 +570,7 @@ const Foot = () => (
         </p>
       </div>
       <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm text-muted-foreground">
-        <a href={SAMPLE_URL} className="hover:text-foreground">Sample deck</a>
+        <a href={appUrl("/sample")} className="hover:text-foreground">Sample deck</a>
         <a href="mailto:hello@bhaglabs.com" className="hover:text-foreground">hello@bhaglabs.com</a>
         <a href={`${APP}/privacy`} className="hover:text-foreground">Privacy</a>
         <a href={`${APP}/terms`} className="hover:text-foreground">Terms</a>
@@ -531,22 +582,25 @@ const Foot = () => (
   </footer>
 );
 
-const Index = () => (
+const Index = () => {
+  const sale = useSale();
+  return (
   <div className="lp min-h-screen">
     <Nav />
     <main>
-      <Hero />
+      <Hero sale={sale} />
       <Deck />
       <Script />
       <LeftToYou />
       <How />
-      <Pricing />
+      <Pricing sale={sale} />
       <Origin />
       <Questions />
       <FinalCta />
     </main>
     <Foot />
   </div>
-);
+  );
+};
 
 export default Index;
