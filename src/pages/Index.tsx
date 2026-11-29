@@ -137,7 +137,7 @@ const REASONS = [
   {
     k: "01",
     title: "Two weeks of deck-building, skipped",
-    desc: "The average founder loses two weeks to their first deck. You get a complete draft before your coffee cools.",
+    desc: "The average founder loses two weeks to their first deck. You get a complete draft about ten minutes after you press generate.",
   },
   {
     k: "02",
@@ -156,21 +156,54 @@ const REASONS = [
   },
 ];
 
+// The order a founder actually moves through the app (app.bhaglabs.com). Keep
+// this in step with the Journey strip there: same five steps, same order.
 const STEPS = [
   {
     n: "01",
     title: "Answer seven questions",
-    desc: "What you're building, who it's for, what's broken, how it earns. Plain language, whatever you have. Or point us at your README and most of it fills itself in.",
+    desc: "What you're building, who it's for, what's broken, how it earns. Plain language, and blanks are fine. No account yet. Point us at a public GitHub repo or paste your README and we read it to fill the gaps.",
   },
   {
     n: "02",
-    title: "The deck assembles",
-    desc: "Your answers are mapped into the fixed 15-slide investor deck, from the opening story to the ask, plus the speaker script for every slide. Generation takes a minute or two.",
+    title: "Check the outline",
+    desc: "See the 15-slide spine your answers will be mapped onto. Create a free account when you're ready to generate; your answers come with you.",
   },
   {
     n: "03",
-    title: "Walk in armed",
-    desc: "Download the deck and the script, then rehearse. When your pitch sharpens, edit your answers and generate again.",
+    title: "Add a credit",
+    desc: "One credit generates one deck. Nothing has been charged before this step, and there is no subscription after it.",
+  },
+  {
+    n: "04",
+    title: "Generate",
+    desc: "The deck and both scripts take about ten minutes. Close the tab if you like; we email you when it's ready. If a run fails, the credit comes back on its own.",
+  },
+  {
+    n: "05",
+    title: "Download and rehearse",
+    desc: "Take the deck as PowerPoint or PDF and the scripts as Word files, then run it in practice mode against the clock. Two re-runs per deck are free when your answers change.",
+  },
+];
+
+// What ships beyond the slides and the script. Each of these exists in the
+// app today; add to this list only when the feature is live.
+const EXTRAS = [
+  {
+    title: "Practice mode",
+    desc: "A rehearsal screen with your slides, the script for each one, a word pacer and a timer that turns red when you run over.",
+  },
+  {
+    title: "PowerPoint, PDF and Word",
+    desc: "An editable .pptx with the script in the speaker notes, a PDF for sending ahead, and each script as its own document.",
+  },
+  {
+    title: "Reads your repo",
+    desc: "Give it a public GitHub repo or a pasted README and the product slides are grounded in what you actually built.",
+  },
+  {
+    title: "Claims to verify",
+    desc: "Anything we researched rather than took from your answers is marked on its slide and listed at the end, so you check it before an investor does.",
   },
 ];
 
@@ -299,7 +332,7 @@ const Hero = () => (
       >
         Answer seven quick questions about your startup, in plain language.
         BHAG Labs maps them into a 15-slide investor deck and a word-for-word
-        speaker script, in minutes.
+        speaker script, in about ten minutes.
       </motion.p>
 
       <motion.div
@@ -336,8 +369,8 @@ const Hero = () => (
         transition={{ duration: 0.7, delay: 0.45 }}
         className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed"
       >
-        You can start right now, without an account. The first thing you make
-        here is the outline of your own deck, and it costs nothing to see it.
+        You can start right now, without an account. Answer all seven
+        questions and see the outline before you pay for anything.
       </motion.p>
 
       <motion.div
@@ -387,17 +420,28 @@ const Inside = () => (
             The Script
           </h3>
           <p className="text-sm md:text-base text-muted-foreground leading-relaxed max-w-2xl">
-            A word-for-word talk track for every slide, timed for a tight
-            pitch. Walk into the room knowing exactly what you'll say, and
-            what you'll answer when they interrupt.
+            A word-for-word talk track for every slide, in a 3-minute and a
+            5-minute version. Walk into the room knowing exactly what you'll
+            say, and where to pick up when they interrupt.
           </p>
         </div>
         <a
           href={APP_URL}
           className="mt-5 md:mt-0 shrink-0 inline-flex items-center gap-2 border-2 border-foreground px-6 py-3 font-semibold text-foreground hover:bg-foreground hover:text-background transition-colors text-sm uppercase tracking-wider"
         >
-          See a sample <ArrowRight className="w-4 h-4" />
+          Start your deck <ArrowRight className="w-4 h-4" />
         </a>
+      </div>
+
+      <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-foreground/20 border-2 border-foreground">
+        {EXTRAS.map((x) => (
+          <div key={x.title} className="bg-background p-6">
+            <h3 className="font-heading font-bold text-base text-foreground mb-2">
+              {x.title}
+            </h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">{x.desc}</p>
+          </div>
+        ))}
       </div>
     </div>
   </AnimatedSection>
@@ -405,7 +449,7 @@ const Inside = () => (
 
 const How = () => (
   <AnimatedSection id="how" className="py-20 md:py-28 px-6 section-light">
-    <div className="max-w-5xl mx-auto">
+    <div className="max-w-6xl mx-auto">
       <div className="text-center mb-14">
         <div className="text-xs uppercase tracking-[0.3em] text-terracotta mb-4">
           Standard operating procedure
@@ -414,13 +458,13 @@ const How = () => (
           Brief in. Deck out.
         </h2>
         <p className="text-muted-foreground font-subheading italic mt-4">
-          From loose answers to a rehearsable pitch, in three steps.
+          From loose answers to a rehearsable pitch, in five steps. You pay at step three.
         </p>
       </div>
 
-      <div className="grid md:grid-cols-3 gap-8">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
         {STEPS.map((s) => (
-          <div key={s.n} className="relative border-2 border-foreground bg-background p-7">
+          <div key={s.n} className="relative border-2 border-foreground bg-background p-6">
             <div className="font-heading font-black text-4xl text-terracotta mb-4">{s.n}</div>
             <h3 className="font-heading font-bold text-lg text-foreground mb-2">{s.title}</h3>
             <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
@@ -539,7 +583,8 @@ const Pricing = () => (
       <p className="text-center text-sm text-muted-foreground max-w-xl mx-auto mt-8 leading-relaxed">
         A credit is spent the first time you generate a deck. Editing it
         afterwards is free forever, and every deck gets two free re-runs if you
-        change your answers. If a purchase ever goes wrong, write to{" "}
+        change your answers. If a run fails, the credit comes back
+        automatically. If a purchase ever goes wrong, write to{" "}
         <a href="mailto:hello@bhaglabs.com" className="underline hover:text-foreground">
           hello@bhaglabs.com
         </a>{" "}
