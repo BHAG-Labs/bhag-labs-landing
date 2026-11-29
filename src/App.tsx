@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { LanguageProvider } from "@/lib/i18n";
 import Index from "./pages/Index.tsx";
 import Sigint from "./pages/Sigint.tsx";
-import LegalPage from "./pages/LegalPage.tsx";
+import { Go, ToApp } from "./pages/Go.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 // 2026-07-05: the site is single-product now — the BHAG Labs pitch-deck app
@@ -40,9 +40,13 @@ const App = () => (
             <Route path="/yantra" element={<Yantra />} />
             <Route path="/vyapaar" element={<Yantra />} />
             */}
-            <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-            <Route path="/terms" element={<LegalPage kind="terms" />} />
-            <Route path="/grievance" element={<LegalPage kind="grievance" />} />
+            {/* One short link per community a launch post goes to */}
+            <Route path="/go/:channel" element={<Go />} />
+            {/* Legal pages moved to the app (US terms, one copy). The old
+                India-framed drafts are still in src/pages/LegalPage.tsx. */}
+            <Route path="/privacy" element={<ToApp path="/privacy" />} />
+            <Route path="/terms" element={<ToApp path="/terms" />} />
+            <Route path="/grievance" element={<ToApp path="/privacy" />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

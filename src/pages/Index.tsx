@@ -5,8 +5,35 @@ import BhagMark from "@/components/BhagMark";
 
 // The live app (repo: pitchwala, served at app.bhaglabs.com).
 const APP = "https://app.bhaglabs.com";
-const START_URL = `${APP}/new?utm_source=landing&utm_campaign=deck`;
-const SAMPLE_URL = `${APP}/sample?utm_source=landing&utm_campaign=deck`;
+
+// Links into the app carry the visitor's original campaign tags (and any promo
+// code) with them. This page used to stamp every click as "landing", which
+// erased the one fact worth knowing: which community the visitor came from. If
+// they arrived with no tags, the referring site is used instead.
+function appUrl(path: string): string {
+  const out = new URLSearchParams();
+  try {
+    const q = new URLSearchParams(window.location.search);
+    for (const k of ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "code"]) {
+      const v = q.get(k);
+      if (v) out.set(k, v.slice(0, 80));
+    }
+    if (!out.get("utm_source")) {
+      const ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, "") : "";
+      if (ref && ref !== window.location.hostname) {
+        out.set("utm_source", ref);
+        out.set("utm_medium", "referral");
+      } else {
+        out.set("utm_source", "landing");
+      }
+    }
+  } catch {
+    out.set("utm_source", "landing");
+  }
+  return `${APP}${path}?${out.toString()}`;
+}
+const START_URL = appUrl("/new");
+const SAMPLE_URL = appUrl("/sample");
 const SIGINT_URL = "https://sigint.bhaglabs.com";
 
 // The slides on this page are the sample deck (SPOT) exactly as the app draws
@@ -39,7 +66,7 @@ const ALL_SLIDES = Array.from({ length: 15 }, (_, i) => i + 1);
 // What the founder says while slide 3 is up, in both lengths. Taken from the
 // sample deck's script.
 const SCRIPT_5 =
-  "But is it the real model? A study this year audited these endpoints, and 45.8% of them were not serving the model they claimed. Almost half. Harsh is paying for one thing and getting another, and nothing on his screen tells him.";
+  "But is it the real model? A study this year audited these endpoints, and 45.8% of them were not serving the model they claimed. Almost half. Ryan is paying for one thing and getting another, and nothing on his screen tells him.";
 const SCRIPT_3 =
   "But is it the real model? In an audit this year, 45.8% of endpoints were not serving the model they claimed.";
 
@@ -266,9 +293,10 @@ const Deck = () => (
       <div className="max-w-2xl">
         <h2 className="font-bold text-3xl md:text-5xl leading-tight">This is the whole deck</h2>
         <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
-          All fifteen slides of a real one. SPOT is a startup that checks whether an AI
-          provider is serving the model it claims, and this is its pitch in the structure
-          every deck here follows.
+          All fifteen slides. SPOT checks whether an AI provider is really serving the
+          model it claims, and this is its pitch in the structure every deck here follows.
+          It is an example, adapted from a real demo-day pitch with the names, the first
+          market and the raise changed.
         </p>
       </div>
 
@@ -493,9 +521,8 @@ const Foot = () => (
       <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm text-muted-foreground">
         <a href={SAMPLE_URL} className="hover:text-foreground">Sample deck</a>
         <a href="mailto:hello@bhaglabs.com" className="hover:text-foreground">hello@bhaglabs.com</a>
-        <a href="/privacy" className="hover:text-foreground">Privacy</a>
-        <a href="/terms" className="hover:text-foreground">Terms</a>
-        <a href="/grievance" className="hover:text-foreground">Grievance</a>
+        <a href={`${APP}/privacy`} className="hover:text-foreground">Privacy</a>
+        <a href={`${APP}/terms`} className="hover:text-foreground">Terms</a>
       </div>
     </div>
     <div className="max-w-6xl mx-auto mt-8 text-xs text-muted-foreground">
