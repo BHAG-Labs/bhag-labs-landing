@@ -1,209 +1,116 @@
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Menu, X, Sun, Moon, ArrowRight } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Menu, X, Sun, Moon } from "lucide-react";
 import { useDarkMode } from "@/hooks/use-dark-mode";
 import BhagMark from "@/components/BhagMark";
-import AnimatedSection from "@/components/AnimatedSection";
-import DiamondDivider from "@/components/DiamondDivider";
-import { CornerFrame, BulletRhythm } from "@/components/BhagMotifs";
 
 // The live app (repo: pitchwala, served at app.bhaglabs.com).
-// Everything on this page links through this constant.
-const APP_URL = "https://app.bhaglabs.com/?utm_source=landing&utm_campaign=deck";
+const APP = "https://app.bhaglabs.com";
+const START_URL = `${APP}/new?utm_source=landing&utm_campaign=deck`;
+const SAMPLE_URL = `${APP}/sample?utm_source=landing&utm_campaign=deck`;
 const SIGINT_URL = "https://sigint.bhaglabs.com";
 
+// The slides on this page are the sample deck (SPOT) exactly as the app draws
+// it: public/sample/slide-NN.jpg are captures of app.bhaglabs.com/sample, not
+// mock-ups. Re-capture them whenever the deck design changes, so this page can
+// never show a better deck than the product makes.
+const slide = (n: number) => `/sample/slide-${String(n).padStart(2, "0")}.jpg`;
 
-// The animated brief in the hero types, edits, and rewrites its way through
-// these. Consecutive ideas often share an opening on purpose: the cursor
-// deletes back to the shared words and "fixes" the rest into a new company,
-// which is the whole effect. Every idea is written like a founder answering
-// the wizard: a plain claim and a real number.
-const IDEAS: string[] = [
-  "We build cold-chain storage for small dairy farms. Farmers lose a third of their milk to spoilage; we cut that to 4% and charge per crate, per week.",
-  "We build cold-storage lockers for fishing harbors. The catch holds at 2°C from boat to buyer, and boats pay only for the hours they use.",
-  "We run bookkeeping for neighborhood stores. Owners photograph their receipts and we close the books every month for less than an accountant charges for a day.",
-  "We run payroll for ten-person restaurants. Tips and overtime are computed nightly, and the owner signs one screen on the 1st.",
-  "We make an AI copilot for tax filings. It drafts the return from bank statements and flags the 12 deductions most filers miss.",
-  "We make battery-swap stations for delivery fleets. A rider swaps in 90 seconds and rides another 80 kilometers.",
-  "We match long-haul trucks with return loads. Empty miles drop from 40% to 11%, and the driver sees the payout before accepting.",
-  "We sell software that reads factory sensor logs. A plant manager catches a failing motor nine days early instead of at 2 a.m.",
-  "We help clinics text patients before they miss appointments. No-shows fell by half in the first month across our 40 pilot clinics.",
-  "We turn restaurant surplus into next-day staff lunches for offices. Restaurants recover their costs and offices feed a team for $3 a plate.",
-  "We insure gig couriers by the hour. Cover starts when the app goes online, from 30 cents an hour.",
-  "We grade used phones with a 90-second camera scan. Resellers price stock on the spot, and buyer disputes fell 70% in our pilot.",
-  "We rent rooftop solar to apartment buildings. Residents cut their power bill 18% and pay for the panels out of the savings.",
-  "We make inventory software for pharmacies. Expiring stock gets flagged 60 days out and moved before it becomes a write-off.",
-  "We screen tenants for small landlords. Income and reference checks come back the same day, with the applicant's consent built in.",
-  "We teach spoken English over 15-minute phone calls. Learners practice with a live coach on their commute, for the price of a bus pass.",
-  "We run buy-back programs for fashion brands. The brand adds one button to its store and we handle the grading and the relisting.",
-  "We automate visa paperwork for hiring abroad. HR uploads an offer letter and gets the filing packet back in 48 hours.",
-  "We watch construction sites through fixed cameras. Owners see each day's progress against the plan and catch delays two weeks sooner.",
-  "We make a wallet for cross-border freelancers. Clients pay in dollars, the freelancer withdraws in local currency the same day, and the fee is 1%.",
-  "We run soil tests for smallholder farms. A field report in five days tells the farmer which fertilizer to skip; most save more than the test costs on their first order.",
-  "We sell kitchen-display software for cloud kitchens. Orders from every delivery app land on one screen and mistakes fall by a third.",
-];
-
-// Fast typewriter: delete back to the shared prefix of the next idea, then
-// type the rest. Quick on purpose; the section should feel like a founder
-// racing through possibilities.
-const TYPE_MS = 18;
-const DELETE_MS = 9;
-const HOLD_MS = 1000;
-
-const TypedBrief = () => {
-  const [display, setDisplay] = useState(IDEAS[0]);
-
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let cancelled = false;
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-    (async () => {
-      let current = IDEAS[0];
-      let idx = 0;
-      await wait(HOLD_MS);
-      while (!cancelled) {
-        idx = (idx + 1) % IDEAS.length;
-        const target = IDEAS[idx];
-        let common = 0;
-        while (
-          common < current.length &&
-          common < target.length &&
-          current[common] === target[common]
-        ) {
-          common++;
-        }
-        while (current.length > common && !cancelled) {
-          current = current.slice(0, -1);
-          setDisplay(current);
-          await wait(DELETE_MS);
-        }
-        while (current.length < target.length && !cancelled) {
-          current = target.slice(0, current.length + 1);
-          setDisplay(current);
-          await wait(TYPE_MS + Math.random() * 14);
-        }
-        await wait(HOLD_MS);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <p className="text-sm md:text-base text-foreground leading-relaxed font-mono min-h-[7.5rem] sm:min-h-[6rem] md:min-h-[4.5rem]">
-      {display}
-      <span className="inline-block w-2 h-4 ml-0.5 bg-terracotta align-middle animate-pulse" />
-    </p>
-  );
+const SLIDE_NAMES: Record<number, string> = {
+  1: "Cover",
+  2: "Protagonist",
+  3: "Pain point",
+  4: "Existing solutions",
+  5: "The problem",
+  6: "The solution",
+  7: "How it works",
+  8: "Competitive landscape",
+  9: "Market size",
+  10: "Business model",
+  11: "Traction",
+  12: "Go-to-market",
+  13: "Roadmap and the ask",
+  14: "Team",
+  15: "Closing",
 };
 
-// Real quotes from real founders go here — name, company, and what they said.
-// The section shows an invitation card until the first one lands.
-const TESTIMONIALS: { quote: string; name: string; company: string }[] = [
-  // { quote: "…", name: "…", company: "…" },
-];
+const HERO_SLIDES = [3, 7, 9, 11, 13];
+const ALL_SLIDES = Array.from({ length: 15 }, (_, i) => i + 1);
 
-const DECK_SECTIONS = [
+// What the founder says while slide 3 is up, in both lengths. Taken from the
+// sample deck's script.
+const SCRIPT_5 =
+  "But is it the real model? A study this year audited these endpoints, and 45.8% of them were not serving the model they claimed. Almost half. Harsh is paying for one thing and getting another, and nothing on his screen tells him.";
+const SCRIPT_3 =
+  "But is it the real model? In an audit this year, 45.8% of endpoints were not serving the model they claimed.";
+
+const LEFT_TO_YOU = [
   {
-    title: "The Story",
-    desc: "A named customer, what today's options cost them, and the moment those options break. Investors hear the person before they hear the numbers.",
+    title: "The order is already decided",
+    desc: "Every deck follows one 15-slide structure: a named customer, what is broken for them, your product, the market, the money, and an explicit ask on slide 13. You do not design a deck. You answer questions.",
   },
   {
-    title: "Your Solution",
-    desc: "What you built, in one quotable line, and the three features that matter most.",
+    title: "It tells you which numbers it looked up",
+    desc: "Traction, revenue, team and the raise come only from you. Anything researched to fill a gap, such as a market size, is marked in red on its slide and listed at the end, so you check it before an investor does.",
   },
   {
-    title: "The Competition",
-    desc: "Who else solves this, and one chart that shows where you win.",
+    title: "You get the words, not only the slides",
+    desc: "A word-for-word script in a 3-minute and a 5-minute version, mapped slide by slide. It ships as Word files and in the PowerPoint speaker notes.",
   },
   {
-    title: "Market Size",
-    desc: "How many people you can reach and what that's worth. The math starts from your own numbers, and anything estimated says so on the slide.",
-  },
-  {
-    title: "Model & Traction",
-    desc: "How the money comes in and the proof it's working, down to margins and the cost of winning one customer.",
-  },
-  {
-    title: "Roadmap & The Ask",
-    desc: "Milestones behind and ahead, the raise, what it buys, and the team spending it.",
+    title: "You can rehearse it against the clock",
+    desc: "Practice mode puts each slide next to its lines, paces you word by word, and times every slide. The timer turns red when you run over.",
   },
 ];
 
-const REASONS = [
-  {
-    k: "01",
-    title: "Two weeks of deck-building, skipped",
-    desc: "The average founder loses two weeks to their first deck. You get a complete draft about ten minutes after you press generate.",
-  },
-  {
-    k: "02",
-    title: "Built the way investors read",
-    desc: "Every deck follows the same 15-slide structure investors expect, opening on the customer's story and closing on an explicit ask. There are no filler slides padding the count.",
-  },
-  {
-    k: "03",
-    title: "The script comes with it",
-    desc: "Every deck ships with a word-for-word talk track in a 3-minute and a 5-minute version, mapped slide by slide. When someone interrupts you on slide 9, you know the sentence you were about to say.",
-  },
-  {
-    k: "04",
-    title: "Honest by design",
-    desc: "We never invent traction or customer quotes. Estimates are labelled as estimates on the slide itself, so when an investor asks where a number came from, you have an answer.",
-  },
-];
-
-// The order a founder actually moves through the app (app.bhaglabs.com). Keep
-// this in step with the Journey strip there: same five steps, same order.
 const STEPS = [
   {
-    n: "01",
     title: "Answer seven questions",
-    desc: "What you're building, who it's for, what's broken, how it earns. Plain language, and blanks are fine. No account yet. Point us at a public GitHub repo or paste your README and we read it to fill the gaps.",
+    desc: "What you're building, who it's for, what's broken, how it earns. Plain language, and blanks are fine. No account yet. Point it at a public GitHub repo or paste your README and it reads that to fill the gaps.",
   },
   {
-    n: "02",
-    title: "Check the outline",
-    desc: "See the 15-slide spine your answers will be mapped onto. Create a free account when you're ready to generate; your answers come with you.",
+    title: "See your first slides",
+    desc: "Your cover, business model, roadmap and team slides are drawn from your answers straight away, in the finished design. Free.",
   },
   {
-    n: "03",
     title: "Add a credit",
-    desc: "One credit generates one deck. Nothing has been charged before this step, and there is no subscription after it.",
+    desc: "One credit generates one deck. Nothing is charged before this step and there is no subscription after it.",
   },
   {
-    n: "04",
     title: "Generate",
-    desc: "The deck and both scripts take about ten minutes. Close the tab if you like; we email you when it's ready. If a run fails, the credit comes back on its own.",
+    desc: "The other eleven slides and both scripts take about ten minutes. Close the tab if you like. You get an email when it's ready.",
   },
   {
-    n: "05",
     title: "Download and rehearse",
-    desc: "Take the deck as PowerPoint or PDF and the scripts as Word files, then run it in practice mode against the clock. Two re-runs per deck are free when your answers change.",
+    desc: "Take the deck as PowerPoint or PDF and the scripts as Word files, then run it in practice mode. Two re-runs per deck are free when your answers change.",
   },
 ];
 
-// What ships beyond the slides and the script. Each of these exists in the
-// app today; add to this list only when the feature is live.
-const EXTRAS = [
+const PACKS = [
+  { name: "One deck", price: "$9.99", desc: "One credit. The 15-slide deck and both scripts." },
+  { name: "Three decks", price: "$24.99", desc: "$8.33 each. Credits never expire." },
+  { name: "Ten decks", price: "$69.99", desc: "$7.00 each. For a cohort or an accelerator batch." },
+];
+
+const FAQ = [
   {
-    title: "Practice mode",
-    desc: "A rehearsal screen with your slides, the script for each one, a word pacer and a timer that turns red when you run over.",
+    q: "Is this written by AI?",
+    a: "Yes. Claude, Anthropic's model, writes the slides and the script from your answers, inside a fixed structure and a set of rules about what it may and may not claim. The layout is drawn by our own code, which is why every deck looks the same quality.",
   },
   {
-    title: "PowerPoint, PDF and Word",
-    desc: "An editable .pptx with the script in the speaker notes, a PDF for sending ahead, and each script as its own document.",
+    q: "Will it make up numbers?",
+    a: "Not about your company. Traction, revenue, customers, team and the raise come only from what you type. If you leave those blank, the slide says so honestly instead of inventing something. Where it researches a figure to fill a gap, that figure is marked in red and listed at the end of the deck for you to check.",
   },
   {
-    title: "Reads your repo",
-    desc: "Give it a public GitHub repo or a pasted README and the product slides are grounded in what you actually built.",
+    q: "Can I edit the deck afterwards?",
+    a: "Yes. The download is a normal PowerPoint file with real text boxes, so you can change anything in PowerPoint, Keynote or Google Slides. You can also change your answers and generate again: two re-runs per deck are free.",
   },
   {
-    title: "Claims to verify",
-    desc: "Anything we researched rather than took from your answers is marked on its slide and listed at the end, so you check it before an investor does.",
+    q: "What if my answers are thin?",
+    a: "You still get all fifteen slides. Give it a public GitHub repo or paste your README and it reads that to understand the product. Slides that depend on facts only you know stay honest about what is missing.",
+  },
+  {
+    q: "What if I don't like it?",
+    a: "If the first deck we generate is not one you would present, write to hello@bhaglabs.com within 7 days and we return the credit. If a run fails or never finishes, the credit comes back on its own.",
   },
 ];
 
@@ -211,33 +118,22 @@ const Nav = () => {
   const [dark, setDark] = useDarkMode();
   const [open, setOpen] = useState(false);
   const links = [
-    { label: "What's inside", href: "#inside" },
+    { label: "Sample deck", href: SAMPLE_URL },
     { label: "How it works", href: "#how" },
     { label: "Pricing", href: "#pricing" },
-    { label: "SIGINT", href: SIGINT_URL },
+    { label: "Questions", href: "#questions" },
   ];
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 glass-nav">
-      <div className="max-w-7xl mx-auto px-6 md:px-8 flex items-center justify-between h-16">
+    <nav className="lp-nav fixed top-0 left-0 right-0 z-50">
+      <div className="max-w-6xl mx-auto px-5 md:px-8 flex items-center justify-between h-16">
         <a href="#" className="flex items-center gap-2.5 leading-none">
-          <BhagMark size={28} mode={dark ? "dark" : "light"} className="shrink-0" />
-          <span className="flex flex-col">
-            <span className="font-heading font-bold text-xl text-foreground tracking-tight">
-              BHAG Labs
-            </span>
-            <span className="text-[10px] text-muted-foreground font-subheading">
-              investor-ready pitch decks
-            </span>
-          </span>
+          <BhagMark size={26} mode={dark ? "dark" : "light"} className="shrink-0" />
+          <span className="font-bold text-lg tracking-tight">BHAG Labs</span>
         </a>
 
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-7">
           {links.map((l) => (
-            <a
-              key={l.label}
-              href={l.href}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors tracking-wide uppercase"
-            >
+            <a key={l.label} href={l.href} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
               {l.label}
             </a>
           ))}
@@ -248,44 +144,33 @@ const Nav = () => {
           >
             {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
-          <a
-            href={APP_URL}
-            className="bg-foreground px-6 py-2.5 text-sm font-semibold text-background hover:opacity-90 transition-opacity tracking-wide uppercase"
-          >
-            Get your deck
+          <a href={START_URL} className="btn btn-primary !min-h-10 !px-4 !text-sm">
+            Start my deck
           </a>
         </div>
 
-        <div className="md:hidden flex items-center gap-2">
+        <div className="md:hidden flex items-center gap-1">
           <button
             onClick={() => setDark(!dark)}
-            className="p-2 text-foreground"
+            className="p-2"
             aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
           >
             {dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
           </button>
-          <button className="text-foreground" onClick={() => setOpen(!open)}>
+          <button className="p-2" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open}>
             {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
       </div>
       {open && (
-        <div className="md:hidden border-t-2 border-foreground bg-background px-6 py-4 flex flex-col gap-4">
+        <div className="md:hidden border-t rule bg-background px-5 py-4 flex flex-col gap-4">
           {links.map((l) => (
-            <a
-              key={l.label}
-              href={l.href}
-              onClick={() => setOpen(false)}
-              className="text-sm text-muted-foreground uppercase tracking-wide"
-            >
+            <a key={l.label} href={l.href} onClick={() => setOpen(false)} className="text-base">
               {l.label}
             </a>
           ))}
-          <a
-            href={APP_URL}
-            className="bg-foreground px-6 py-2.5 text-sm font-semibold text-background text-center uppercase tracking-wide"
-          >
-            Get your deck
+          <a href={START_URL} className="btn btn-primary">
+            Start my deck
           </a>
         </div>
       )}
@@ -293,427 +178,346 @@ const Nav = () => {
   );
 };
 
+// The hero is the product's output: a real slide, large, that steps through
+// five of the fifteen until the visitor takes over.
+const HeroDeck = () => {
+  const [i, setI] = useState(0);
+  const [auto, setAuto] = useState(true);
+
+  useEffect(() => {
+    if (!auto) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setI((n) => (n + 1) % HERO_SLIDES.length), 4000);
+    return () => clearInterval(t);
+  }, [auto]);
+
+  const n = HERO_SLIDES[i];
+  return (
+    <div>
+      <a href={SAMPLE_URL} aria-label="Open the full sample deck" className="relative block">
+        {HERO_SLIDES.map((s, j) => (
+          <img
+            key={s}
+            src={slide(s)}
+            alt={j === i ? `Sample deck, slide ${s}: ${SLIDE_NAMES[s]}` : ""}
+            aria-hidden={j !== i}
+            width={1200}
+            height={675}
+            loading={j === 0 ? "eager" : "lazy"}
+            className={`slide-img transition-opacity duration-300 ${j === 0 ? "" : "absolute inset-0"} ${j === i ? "opacity-100" : "opacity-0"}`}
+          />
+        ))}
+      </a>
+      <div className="mt-3 flex items-center justify-between gap-4">
+        <div className="flex gap-2" role="tablist" aria-label="Sample slides">
+          {HERO_SLIDES.map((s, j) => (
+            <button
+              key={s}
+              role="tab"
+              aria-selected={j === i}
+              aria-label={`Slide ${s}: ${SLIDE_NAMES[s]}`}
+              onClick={() => { setAuto(false); setI(j); }}
+              className="h-11 w-8 flex items-center"
+            >
+              <span
+                className="block h-1 w-full rounded-full"
+                style={{ background: j === i ? "hsl(var(--foreground))" : "hsl(var(--foreground) / 0.18)" }}
+              />
+            </button>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground text-right">
+          Slide {n} of 15: {SLIDE_NAMES[n]}
+        </p>
+      </div>
+    </div>
+  );
+};
+
 const Hero = () => (
-  <section className="relative min-h-[88vh] flex items-center justify-center pt-24 pb-16 section-light overflow-hidden">
-    <div
-      aria-hidden="true"
-      className="absolute inset-0 pointer-events-none"
-      style={{
-        background:
-          "radial-gradient(ellipse at 50% 30%, hsl(var(--terracotta) / 0.14) 0%, transparent 55%)",
-      }}
-    />
-    <div className="relative z-10 max-w-5xl mx-auto px-6 text-center">
-      <motion.div
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="text-xs uppercase tracking-[0.3em] text-muted-foreground mb-6"
-      >
-        For founders raising
-      </motion.div>
-
-      <motion.h1
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7 }}
-        className="font-heading font-black text-5xl sm:text-6xl md:text-8xl uppercase leading-[0.95] tracking-tight mb-8 text-foreground"
-      >
-        Seven answers in.
-        <br />
-        <span className="text-terracotta">An investor-ready deck</span> out.
-      </motion.h1>
-
-      <motion.p
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.15 }}
-        className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto mb-10 leading-relaxed font-subheading italic"
-      >
-        Answer seven quick questions about your startup, in plain language.
-        BHAG Labs maps them into a 15-slide investor deck and a word-for-word
-        speaker script, in about ten minutes.
-      </motion.p>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.7, delay: 0.3 }}
-        className="max-w-2xl mx-auto mb-8"
-      >
-        <CornerFrame inset className="bg-background/60 p-1">
-          <div className="text-left p-5">
-            <div className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-3">
-              Answers like this are all we need
-            </div>
-            <TypedBrief />
-            <div className="mt-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
-              <p className="text-xs text-muted-foreground max-w-xs">
-                Whatever you're building, the deck starts from answers this
-                plain.
-              </p>
-              <a
-                href={APP_URL}
-                className="shrink-0 inline-flex items-center gap-2 bg-foreground px-6 py-3 font-semibold text-background hover:opacity-90 transition-opacity text-sm uppercase tracking-wider"
-              >
-                Get my deck <ArrowRight className="w-4 h-4" />
-              </a>
-            </div>
-          </div>
-        </CornerFrame>
-      </motion.div>
-
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.7, delay: 0.45 }}
-        className="text-sm text-muted-foreground max-w-md mx-auto leading-relaxed"
-      >
-        You can start right now, without an account. Answer all seven
-        questions and see the outline before you pay for anything.
-      </motion.p>
-
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration: 0.7, delay: 0.6 }}
-        className="flex justify-center mt-10 text-ochre"
-      >
-        <BulletRhythm />
-      </motion.div>
+  <section className="pt-28 md:pt-36 pb-16 md:pb-24 px-5 md:px-8">
+    <div className="max-w-6xl mx-auto grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10 lg:gap-14 items-center">
+      <div>
+        <h1 className="font-bold text-[2.6rem] leading-[1.02] sm:text-6xl lg:text-[4.2rem]">
+          Seven answers in. An investor deck out.
+        </h1>
+        <p className="mt-6 text-lg text-muted-foreground leading-relaxed max-w-xl">
+          Answer seven questions about your startup in plain language. About ten
+          minutes later you have a 15-slide deck and the exact words to say on
+          every slide.
+        </p>
+        <div className="mt-8 flex flex-wrap gap-3">
+          <a href={START_URL} className="btn btn-primary">Start my deck</a>
+          <a href={SAMPLE_URL} className="btn btn-quiet">See a finished deck</a>
+        </div>
+        <p className="mt-5 text-sm text-muted-foreground max-w-md leading-relaxed">
+          No account to start. You see your own first slides before you pay.
+          $9.99 for the full deck and both scripts.
+        </p>
+      </div>
+      <HeroDeck />
     </div>
   </section>
 );
 
-const Inside = () => (
-  <AnimatedSection id="inside" className="py-20 md:py-28 px-6">
+const Deck = () => (
+  <section className="py-16 md:py-24 px-5 md:px-8 border-t rule">
     <div className="max-w-6xl mx-auto">
-      <div className="text-center mb-14">
-        <div className="text-xs uppercase tracking-[0.3em] text-terracotta mb-4">
-          Contents of the file
-        </div>
-        <h2 className="font-heading font-black text-3xl md:text-5xl uppercase tracking-tight text-foreground">
-          What's inside every deck
-        </h2>
+      <div className="max-w-2xl">
+        <h2 className="font-bold text-3xl md:text-5xl leading-tight">This is the whole deck</h2>
+        <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
+          All fifteen slides of a real one. SPOT is a startup that checks whether an AI
+          provider is serving the model it claims, and this is its pitch in the structure
+          every deck here follows.
+        </p>
       </div>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-foreground/20 border-2 border-foreground">
-        {DECK_SECTIONS.map((s, i) => (
-          <div key={s.title} className="bg-background p-7">
-            <div className="text-xs font-mono text-terracotta mb-3">
-              {String(i + 1).padStart(2, "0")}
-            </div>
-            <h3 className="font-heading font-bold text-lg text-foreground mb-2">
-              {s.title}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-          </div>
+      <ol className="mt-10 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+        {ALL_SLIDES.map((n) => (
+          <li key={n}>
+            <a href={SAMPLE_URL} className="block transition-opacity hover:opacity-80">
+              <img
+                src={slide(n)}
+                alt={`Slide ${n}: ${SLIDE_NAMES[n]}`}
+                width={1200}
+                height={675}
+                loading="lazy"
+                className="slide-img"
+              />
+              <span className="mt-2 flex gap-2 text-sm">
+                <span className="text-muted-foreground tabular-nums">{n}</span>
+                <span>{SLIDE_NAMES[n]}</span>
+              </span>
+            </a>
+          </li>
         ))}
-      </div>
+      </ol>
 
-      <div className="mt-6 border-2 border-terracotta bg-terracotta/5 p-6 md:p-8 md:flex md:items-center md:justify-between gap-6">
+      <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-4">
+        <a href={SAMPLE_URL} className="btn btn-quiet">Open it and download the PowerPoint</a>
+        <p className="text-sm text-muted-foreground max-w-md">
+          You get an editable .pptx with the script in the speaker notes, a PDF, and each
+          script as a Word file.
+        </p>
+      </div>
+    </div>
+  </section>
+);
+
+const Script = () => {
+  const [len, setLen] = useState<"3" | "5">("5");
+  return (
+    <section className="py-16 md:py-24 px-5 md:px-8 border-t rule">
+      <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
         <div>
-          <div className="text-xs uppercase tracking-[0.25em] text-terracotta mb-2">
-            Plus, in every deck
-          </div>
-          <h3 className="font-heading font-bold text-xl md:text-2xl text-foreground mb-1">
-            The Script
-          </h3>
-          <p className="text-sm md:text-base text-muted-foreground leading-relaxed max-w-2xl">
-            A word-for-word talk track for every slide, in a 3-minute and a
-            5-minute version. Walk into the room knowing exactly what you'll
-            say, and where to pick up when they interrupt.
+          <h2 className="font-bold text-3xl md:text-5xl leading-tight">And what you say while it is on screen</h2>
+          <p className="mt-4 text-lg text-muted-foreground leading-relaxed max-w-xl">
+            A deck gets you the meeting. The talk track gets you through it. Every slide
+            comes with its lines, written for a 3-minute demo-day slot and a 5-minute
+            pitch, so when someone interrupts you on slide nine you know the sentence
+            you were about to say.
           </p>
         </div>
-        <a
-          href={APP_URL}
-          className="mt-5 md:mt-0 shrink-0 inline-flex items-center gap-2 border-2 border-foreground px-6 py-3 font-semibold text-foreground hover:bg-foreground hover:text-background transition-colors text-sm uppercase tracking-wider"
-        >
-          Start your deck <ArrowRight className="w-4 h-4" />
-        </a>
+        <div className="surface p-4 md:p-5">
+          <img src={slide(3)} alt="Slide 3 of the sample deck: the pain point" width={1200} height={675} loading="lazy" className="slide-img" />
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <p className="text-sm font-semibold">Slide 3, what the founder says</p>
+            <div className="flex overflow-hidden rounded border rule text-sm" role="group" aria-label="Script length">
+              {(["3", "5"] as const).map((k) => (
+                <button
+                  key={k}
+                  onClick={() => setLen(k)}
+                  aria-pressed={len === k}
+                  className="px-3 min-h-9"
+                  style={len === k ? { background: "hsl(var(--foreground))", color: "hsl(var(--background))" } : undefined}
+                >
+                  {k} min
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="mt-3 text-[1.05rem] leading-relaxed min-h-[7.5rem]">
+            {len === "5" ? SCRIPT_5 : SCRIPT_3}
+          </p>
+        </div>
       </div>
+    </section>
+  );
+};
 
-      <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-4 gap-px bg-foreground/20 border-2 border-foreground">
-        {EXTRAS.map((x) => (
-          <div key={x.title} className="bg-background p-6">
-            <h3 className="font-heading font-bold text-base text-foreground mb-2">
-              {x.title}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{x.desc}</p>
+const LeftToYou = () => (
+  <section className="py-16 md:py-24 px-5 md:px-8 border-t rule">
+    <div className="max-w-6xl mx-auto">
+      <div className="max-w-2xl">
+        <h2 className="font-bold text-3xl md:text-5xl leading-tight">Why not just ask a chatbot?</h2>
+        <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
+          You can, and you will get slides. These are the four jobs it leaves with you,
+          and the reason this exists.
+        </p>
+      </div>
+      <div className="mt-10 grid md:grid-cols-2 gap-x-12 gap-y-10">
+        {LEFT_TO_YOU.map((r) => (
+          <div key={r.title} className="border-t rule pt-5">
+            <h3 className="font-bold text-xl">{r.title}</h3>
+            <p className="mt-2 text-muted-foreground leading-relaxed">{r.desc}</p>
           </div>
         ))}
       </div>
     </div>
-  </AnimatedSection>
+  </section>
 );
 
 const How = () => (
-  <AnimatedSection id="how" className="py-20 md:py-28 px-6 section-light">
+  <section id="how" className="py-16 md:py-24 px-5 md:px-8 border-t rule scroll-mt-16">
     <div className="max-w-6xl mx-auto">
-      <div className="text-center mb-14">
-        <div className="text-xs uppercase tracking-[0.3em] text-terracotta mb-4">
-          Standard operating procedure
-        </div>
-        <h2 className="font-heading font-black text-3xl md:text-5xl uppercase tracking-tight text-foreground">
-          Brief in. Deck out.
-        </h2>
-        <p className="text-muted-foreground font-subheading italic mt-4">
-          From loose answers to a rehearsable pitch, in five steps. You pay at step three.
+      <div className="max-w-2xl">
+        <h2 className="font-bold text-3xl md:text-5xl leading-tight">Five steps, and you pay at the third</h2>
+        <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
+          The first two are free and need no account.
         </p>
       </div>
-
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
-        {STEPS.map((s) => (
-          <div key={s.n} className="relative border-2 border-foreground bg-background p-6">
-            <div className="font-heading font-black text-4xl text-terracotta mb-4">{s.n}</div>
-            <h3 className="font-heading font-bold text-lg text-foreground mb-2">{s.title}</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
-          </div>
+      <ol className="mt-10 grid sm:grid-cols-2 lg:grid-cols-5 gap-x-8 gap-y-8">
+        {STEPS.map((s, i) => (
+          <li key={s.title} className="border-t rule pt-4">
+            <div className="text-sm font-bold accent tabular-nums">Step {i + 1}</div>
+            <h3 className="mt-2 font-bold text-lg leading-snug">{s.title}</h3>
+            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{s.desc}</p>
+          </li>
         ))}
-      </div>
-
-      <div className="flex justify-center mt-12">
-        <DiamondDivider color="hsl(var(--ochre))" />
-      </div>
+      </ol>
     </div>
-  </AnimatedSection>
-);
-
-const Why = () => (
-  <AnimatedSection className="py-20 md:py-28 px-6">
-    <div className="max-w-6xl mx-auto">
-      <div className="text-center mb-14">
-        <div className="text-xs uppercase tracking-[0.3em] text-terracotta mb-4">
-          Why founders use it
-        </div>
-        <h2 className="font-heading font-black text-3xl md:text-5xl uppercase tracking-tight text-foreground">
-          The deck is never the point.
-          <br className="hidden md:block" /> The meeting is.
-        </h2>
-      </div>
-
-      <div className="grid sm:grid-cols-2 gap-6">
-        {REASONS.map((r) => (
-          <div key={r.k} className="border-2 border-foreground p-7 bg-background">
-            <div className="text-xs font-mono text-terracotta mb-3">{r.k}</div>
-            <h3 className="font-heading font-bold text-lg text-foreground mb-2">{r.title}</h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">{r.desc}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  </AnimatedSection>
-);
-
-const PricingCard = ({
-  kicker,
-  price,
-  desc,
-  highlight,
-}: {
-  kicker: string;
-  price: string;
-  desc: string;
-  highlight?: boolean;
-}) => (
-  <div
-    className={
-      highlight
-        ? "border-2 border-terracotta bg-terracotta/5 p-8 text-center"
-        : "border-2 border-foreground bg-background p-8 text-center"
-    }
-  >
-    <div
-      className={`text-xs uppercase tracking-[0.25em] mb-3 ${highlight ? "text-terracotta" : "text-muted-foreground"}`}
-    >
-      {kicker}
-    </div>
-    <div className="font-heading font-black text-5xl text-foreground mb-2">{price}</div>
-    <p className="text-sm text-muted-foreground leading-relaxed mb-6">{desc}</p>
-    <a
-      href={APP_URL}
-      className={
-        highlight
-          ? "inline-flex items-center gap-2 bg-foreground px-6 py-3 font-semibold text-background hover:opacity-90 transition-opacity text-sm uppercase tracking-wider"
-          : "inline-flex items-center gap-2 border-2 border-foreground px-6 py-3 font-semibold text-foreground hover:bg-foreground hover:text-background transition-colors text-sm uppercase tracking-wider"
-      }
-    >
-      Get your deck <ArrowRight className="w-4 h-4" />
-    </a>
-  </div>
+  </section>
 );
 
 const Pricing = () => (
-  <AnimatedSection id="pricing" className="py-20 md:py-28 px-6 section-light">
-    <div className="max-w-4xl mx-auto">
-      <div className="text-center mb-14">
-        <div className="text-xs uppercase tracking-[0.3em] text-terracotta mb-4">
-          Pricing
-        </div>
-        <h2 className="font-heading font-black text-3xl md:text-5xl uppercase tracking-tight text-foreground">
-          Pay for the deck, and only the deck.
-        </h2>
-        <p className="text-muted-foreground font-subheading italic mt-4 max-w-2xl mx-auto">
-          The seven questions cost nothing, and you can walk through all of
-          them before deciding anything. You pay once, when you generate the
-          deck itself, and a credit you don't use today is still yours next
-          year. There is no subscription behind any of this.
+  <section id="pricing" className="py-16 md:py-24 px-5 md:px-8 border-t rule scroll-mt-16">
+    <div className="max-w-6xl mx-auto">
+      <div className="max-w-2xl">
+        <h2 className="font-bold text-3xl md:text-5xl leading-tight">You pay for the deck, once</h2>
+        <p className="mt-4 text-lg text-muted-foreground leading-relaxed">
+          The questions and your first slides are free. One credit generates one deck
+          with both scripts. Credits never expire and there is no subscription.
         </p>
       </div>
 
-      <div className="grid sm:grid-cols-3 gap-6">
-        <PricingCard
-          kicker="Single deck"
-          price="$9.99"
-          desc="One credit. The 15-slide deck, plus the 3-minute and 5-minute scripts."
-        />
-        <PricingCard
-          highlight
-          kicker="3 decks"
-          price="$24.99"
-          desc="Three credits at $8.33 each. Credits never expire, so they keep until you need them."
-        />
-        <PricingCard
-          kicker="10 decks"
-          price="$69.99"
-          desc="Ten credits at $7.00 each. For an accelerator batch, a cohort, or a busy quarter."
-        />
+      <div className="mt-10 grid sm:grid-cols-3 gap-4">
+        {PACKS.map((p) => (
+          <div key={p.name} className="surface p-6 flex flex-col">
+            <div className="text-sm text-muted-foreground">{p.name}</div>
+            <div className="mt-1 font-bold text-5xl tracking-tight">{p.price}</div>
+            <p className="mt-3 text-sm text-muted-foreground leading-relaxed flex-1">{p.desc}</p>
+          </div>
+        ))}
       </div>
 
-      <p className="text-center text-sm text-muted-foreground max-w-xl mx-auto mt-8 leading-relaxed">
-        A credit is spent the first time you generate a deck. Editing it
-        afterwards is free forever, and every deck gets two free re-runs if you
-        change your answers. If a run fails, the credit comes back
-        automatically. If a purchase ever goes wrong, write to{" "}
-        <a href="mailto:hello@bhaglabs.com" className="underline hover:text-foreground">
-          hello@bhaglabs.com
-        </a>{" "}
-        and a person will fix it.
+      <div className="mt-8 grid md:grid-cols-[1fr_auto] gap-6 items-center">
+        <p className="text-muted-foreground leading-relaxed max-w-2xl">
+          <span className="text-foreground font-semibold">If the first deck is not one you would present</span>,
+          write to{" "}
+          <a href="mailto:hello@bhaglabs.com" className="underline">hello@bhaglabs.com</a>{" "}
+          within 7 days and we return the credit. If a run fails or never finishes, the
+          credit comes back on its own. Editing your answers is free, and every deck
+          gets two free re-runs.
+        </p>
+        <a href={START_URL} className="btn btn-primary justify-self-start">Start my deck</a>
+      </div>
+    </div>
+  </section>
+);
+
+const Origin = () => (
+  <section className="py-16 md:py-24 px-5 md:px-8 border-t rule">
+    <div className="max-w-3xl mx-auto">
+      <h2 className="font-bold text-3xl md:text-4xl leading-tight">Where the structure comes from</h2>
+      <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
+        The fifteen slides and their order were worked out from decks founders stood up
+        and pitched at real demo days. They open on one person with one problem, name
+        what that person does today and why it fails, and only then show the product.
+        The ask goes on slide 13, where an investor looks for it.
+      </p>
+      <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
+        The product is new. If you pitch with one of these, tell us how it went at{" "}
+        <a href="mailto:hello@bhaglabs.com" className="underline text-foreground">hello@bhaglabs.com</a>.
+        We read every reply.
       </p>
     </div>
-  </AnimatedSection>
+  </section>
 );
 
-const Testimonials = () => (
-  <AnimatedSection className="py-20 md:py-28 px-6">
-    <div className="max-w-6xl mx-auto">
-      <div className="text-center mb-14">
-        <div className="text-xs uppercase tracking-[0.3em] text-terracotta mb-4">
-          Field reports
-        </div>
-        <h2 className="font-heading font-black text-3xl md:text-5xl uppercase tracking-tight text-foreground">
-          From founders who pitched
-        </h2>
+const Questions = () => (
+  <section id="questions" className="py-16 md:py-24 px-5 md:px-8 border-t rule scroll-mt-16">
+    <div className="max-w-3xl mx-auto">
+      <h2 className="font-bold text-3xl md:text-4xl leading-tight">Questions founders ask first</h2>
+      <div className="mt-8 border-b rule">
+        {FAQ.map((f) => (
+          <details key={f.q} className="border-t rule group">
+            <summary className="flex items-center justify-between gap-6 py-5 min-h-12 font-semibold text-lg">
+              {f.q}
+              <span aria-hidden="true" className="text-muted-foreground text-2xl leading-none group-open:rotate-45 transition-transform">+</span>
+            </summary>
+            <p className="pb-6 pr-10 text-muted-foreground leading-relaxed">{f.a}</p>
+          </details>
+        ))}
       </div>
-
-      {TESTIMONIALS.length > 0 ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {TESTIMONIALS.map((t) => (
-            <figure key={t.name} className="border-2 border-foreground bg-background p-7">
-              <blockquote className="font-subheading italic text-lg text-foreground leading-relaxed mb-4">
-                “{t.quote}”
-              </blockquote>
-              <figcaption className="text-xs uppercase tracking-[0.2em] text-muted-foreground">
-                {t.name} &middot; {t.company}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      ) : (
-        <div className="max-w-2xl mx-auto border-2 border-dashed border-foreground/40 p-8 text-center">
-          <p className="font-subheading italic text-lg text-foreground mb-2">
-            This wall is reserved for founders who walked into the room with
-            one of these decks.
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Pitched with one? Tell us how it went:{" "}
-            <a href="mailto:hello@bhaglabs.com" className="underline hover:text-foreground">
-              hello@bhaglabs.com
-            </a>
-          </p>
-        </div>
-      )}
-    </div>
-  </AnimatedSection>
-);
-
-const SigintStrip = () => (
-  <section className="py-14 px-6" style={{ background: "hsl(var(--forest))" }}>
-    <div className="max-w-5xl mx-auto md:flex md:items-center md:justify-between gap-8">
-      <div>
-        <div className="text-xs uppercase tracking-[0.3em] mb-3" style={{ color: "hsl(var(--ochre))" }}>
-          From the same lab
-        </div>
-        <p className="text-background text-base md:text-lg leading-relaxed max-w-2xl" style={{ color: "hsl(40 33% 92%)" }}>
-          <span className="font-heading font-bold">SIGINT.</span> Our free
-          daily briefing on the startup economy, covering the funding rounds
-          and rule changes that shape a pitch. It lands in your inbox every
-          morning at 9.
-        </p>
-      </div>
-      <a
-        href={SIGINT_URL}
-        className="mt-6 md:mt-0 shrink-0 inline-flex items-center gap-2 border-2 px-6 py-3 font-semibold transition-colors text-sm uppercase tracking-wider"
-        style={{ borderColor: "hsl(40 33% 92%)", color: "hsl(40 33% 92%)" }}
-      >
-        Read today's report <ArrowRight className="w-4 h-4" />
-      </a>
     </div>
   </section>
 );
 
 const FinalCta = () => (
-  <AnimatedSection className="py-24 px-6 section-light text-center">
-    <div className="max-w-3xl mx-auto">
-      <h2 className="font-heading font-black text-3xl md:text-5xl uppercase tracking-tight text-foreground mb-6">
+  <section className="py-20 md:py-28 px-5 md:px-8 border-t rule">
+    <div className="max-w-6xl mx-auto md:flex md:items-end md:justify-between gap-10">
+      <h2 className="font-bold text-4xl md:text-6xl leading-[1.03] max-w-3xl">
         Your next investor meeting is closer than your deck.
       </h2>
-      <p className="text-muted-foreground font-subheading italic mb-10">
-        Fix that this afternoon.
-      </p>
-      <a
-        href={APP_URL}
-        className="inline-flex items-center gap-2 bg-foreground px-10 py-4 font-semibold text-background hover:opacity-90 transition-opacity text-sm uppercase tracking-wider"
-      >
-        Get your deck <ArrowRight className="w-4 h-4" />
-      </a>
+      <div className="mt-8 md:mt-0 flex flex-wrap gap-3 shrink-0">
+        <a href={START_URL} className="btn btn-primary">Start my deck</a>
+        <a href={SAMPLE_URL} className="btn btn-quiet">See a finished deck</a>
+      </div>
     </div>
-  </AnimatedSection>
+  </section>
 );
 
 const Foot = () => (
-  <footer className="border-t-2 border-foreground py-10 px-6">
-    <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-      <div className="flex items-center gap-3">
-        <BhagMark size={24} />
-        <div className="text-sm text-muted-foreground">
-          <span className="font-heading font-bold text-foreground">BHAG Labs</span>
+  <footer className="border-t rule py-10 px-5 md:px-8">
+    <div className="max-w-6xl mx-auto flex flex-col md:flex-row md:items-start md:justify-between gap-8">
+      <div className="max-w-sm">
+        <div className="flex items-center gap-2.5">
+          <BhagMark size={22} />
+          <span className="font-bold">BHAG Labs</span>
         </div>
+        <p className="mt-3 text-sm text-muted-foreground leading-relaxed">
+          From the same lab: <a href={SIGINT_URL} className="underline">SIGINT</a>, a free daily
+          briefing on the startup economy, in your inbox at 9 every morning.
+        </p>
       </div>
-      <div className="flex flex-wrap items-center gap-6 text-xs uppercase tracking-wide text-muted-foreground">
-        <a href={SIGINT_URL} className="hover:text-foreground transition-colors">SIGINT</a>
-        <a href="/privacy" className="hover:text-foreground transition-colors">Privacy</a>
-        <a href="/terms" className="hover:text-foreground transition-colors">Terms</a>
-        <a href="/grievance" className="hover:text-foreground transition-colors">Grievance</a>
+      <div className="flex flex-wrap gap-x-7 gap-y-3 text-sm text-muted-foreground">
+        <a href={SAMPLE_URL} className="hover:text-foreground">Sample deck</a>
+        <a href="mailto:hello@bhaglabs.com" className="hover:text-foreground">hello@bhaglabs.com</a>
+        <a href="/privacy" className="hover:text-foreground">Privacy</a>
+        <a href="/terms" className="hover:text-foreground">Terms</a>
+        <a href="/grievance" className="hover:text-foreground">Grievance</a>
       </div>
     </div>
-    <div className="max-w-6xl mx-auto mt-6 text-[11px] text-muted-foreground/70 uppercase tracking-[0.2em]">
-      The lab's other experiments remain classified. For now.
+    <div className="max-w-6xl mx-auto mt-8 text-xs text-muted-foreground">
+      &copy; {new Date().getFullYear()} BHAG Labs, Inc.
     </div>
   </footer>
 );
 
 const Index = () => (
-  <div className="min-h-screen bg-background">
+  <div className="lp min-h-screen">
     <Nav />
-    <Hero />
-    <Inside />
-    <How />
-    <Why />
-    <Pricing />
-    <Testimonials />
-    <SigintStrip />
-    <FinalCta />
+    <main>
+      <Hero />
+      <Deck />
+      <Script />
+      <LeftToYou />
+      <How />
+      <Pricing />
+      <Origin />
+      <Questions />
+      <FinalCta />
+    </main>
     <Foot />
   </div>
 );
